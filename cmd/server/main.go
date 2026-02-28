@@ -75,6 +75,7 @@ func main() {
 	categoryH := handler.NewCategoryHandler(categorySvc, logger)
 	assetH := handler.NewAssetHandler(assetSvc, logger)
 	summaryH := handler.NewSummaryHandler(summarySvc, logger)
+	pageH := handler.NewPageHandler(authSvc, dashSvc, walletSvc, txnSvc, categorySvc, assetSvc, summarySvc, logger)
 
 	// Static FS
 	staticFS, err := fs.Sub(staticFiles, "static")
@@ -84,7 +85,7 @@ func main() {
 
 	// Routes
 	mux := http.NewServeMux()
-	routes.Setup(mux, staticFS, authSvc, authH, dashH, walletH, txnH, categoryH, assetH, summaryH)
+	routes.Setup(mux, staticFS, authSvc, pageH, authH, dashH, walletH, txnH, categoryH, assetH, summaryH)
 
 	// Server
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

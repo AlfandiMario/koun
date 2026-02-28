@@ -1,0 +1,215 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+	"fmt"
+	"strconv"
+)
+
+type TxnFormData struct {
+	Wallets    []model.WalletWithBalance
+	Categories []model.Category
+}
+
+templ TxnNewPage(data TxnFormData) {
+	@shared.AppShell("Add Transaction", "add") {
+		<div class="p-4 space-y-4" x-data="{ type: 'expense' }">
+			<h2 class="text-lg font-semibold">Add Transaction</h2>
+			<!-- Type Tabs -->
+			<div class="flex bg-slate-800 rounded-xl p-1 gap-1">
+				<button @click="type = 'expense'" class="flex-1 py-2 rounded-lg text-sm font-semibold transition"
+					:class="type === 'expense' ? 'bg-red-600 text-white' : 'text-slate-400'">Expense</button>
+				<button @click="type = 'income'" class="flex-1 py-2 rounded-lg text-sm font-semibold transition"
+					:class="type === 'income' ? 'bg-green-600 text-white' : 'text-slate-400'">Income</button>
+				<button @click="type = 'transfer'" class="flex-1 py-2 rounded-lg text-sm font-semibold transition"
+					:class="type === 'transfer' ? 'bg-indigo-600 text-white' : 'text-slate-400'">Transfer</button>
+			</div>
+			<!-- Income/Expense Form -->
+			<form x-show="type !== 'transfer'" method="POST" action="/api/txns" class="space-y-3"
+				x-data="{ error: '' }"
+				@submit.prevent="
+					error = '';
+					const form = $el;
+					const fd = new FormData(form);
+					const body = {
+						type: type,
+						amount: parseInt(fd.get('amount')),
+						categoryId: parseInt(fd.get('categoryId')),
+						walletId: parseInt(fd.get('walletId')),
+						date: fd.get('date'),
+						description: fd.get('description'),
+						note: fd.get('note') || ''
+					};
+					const res = await fetch('/api/txns', {
+						method: 'POST',
+						headers: {'Content-Type': 'application/json'},
+						body: JSON.stringify(body)
+					});
+					if (res.ok) { window.location.href = '/'; }
+					else { const d = await res.json(); error = d.error || 'Failed'; }
+				">
+				<div>
+					<label class="text-xs text-slate-400">Amount (Rp)</label>
+					<input type="number" name="amount" inputmode="numeric" required min="1"
+						class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white text-lg focus:border-indigo-500 focus:outline-none"/>
+				</div>
+				<div>
+					<label class="text-xs text-slate-400">Category</label>
+					<select name="categoryId" class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:border-indigo-500 focus:outline-none">
+						<option value="">Select...</option>
+						for _, c := range data.Categories {
+							if c.Type == "expense" {
+								<option x-show="type === 'expense'" value={ strconv.FormatInt(c.ID, 10) }>{ c.Icon } { c.Name }</option>
+							}
+							if c.Type == "income" {
+								<option x-show="type === 'income'" value={ strconv.FormatInt(c.ID, 10) }>{ c.Icon } { c.Name }</option>
+							}
+						}
+					</select>
+				</div>
+				<div>
+					<label class="text-xs text-slate-400">Wallet</label>
+					<select name="walletId" class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:border-indigo-500 focus:outline-none">
+						for _, w := range data.Wallets {
+							<option value={ strconv.FormatInt(w.ID, 10) }>{ w.Icon } { w.Name }</option>
+						}
+					</select>
+				</div>
+				@txnCommonFields()
+				<p x-show="error" class="text-red-400 text-sm text-center" x-text="error"></p>
+			</form>
+			<!-- Transfer Form -->
+			<form x-show="type === 'transfer'" method="POST" action="/api/txns/transfer" class="space-y-3"
+				x-data="{ error: '' }"
+				@submit.prevent="
+					error = '';
+					const fd = new FormData($el);
+					const body = {
+						amount: parseInt(fd.get('amount')),
+						fromWalletId: parseInt(fd.get('fromWalletId')),
+						toWalletId: parseInt(fd.get('toWalletId')),
+						date: fd.get('date'),
+						description: fd.get('description') || 'Transfer',
+						note: fd.get('note') || ''
+					};
+					const res = await fetch('/api/txns/transfer', {
+						method: 'POST',
+						headers: {'Content-Type': 'application/json'},
+						body: JSON.stringify(body)
+					});
+					if (res.ok) { window.location.href = '/'; }
+					else { const d = await res.json(); error = d.error || 'Failed'; }
+				">
+				<div>
+					<label class="text-xs text-slate-400">Amount (Rp)</label>
+					<input type="number" name="amount" inputmode="numeric" required min="1"
+						class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white text-lg focus:border-indigo-500 focus:outline-none"/>
+				</div>
+				<div>
+					<label class="text-xs text-slate-400">From Wallet</label>
+					<select name="fromWalletId" class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:border-indigo-500 focus:outline-none">
+						for _, w := range data.Wallets {
+							<option value={ strconv.FormatInt(w.ID, 10) }>{ w.Icon } { w.Name }</option>
+						}
+					</select>
+				</div>
+				<div>
+					<label class="text-xs text-slate-400">To Wallet</label>
+					<select name="toWalletId" class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:border-indigo-500 focus:outline-none">
+						for _, w := range data.Wallets {
+							<option value={ strconv.FormatInt(w.ID, 10) }>{ w.Icon } { w.Name }</option>
+						}
+					</select>
+				</div>
+				@txnCommonFields()
+				<p x-show="error" class="text-red-400 text-sm text-center" x-text="error"></p>
+			</form>
+		</div>
+	}
+}
+
+templ txnCommonFields() {
+	<div>
+		<label class="text-xs text-slate-400">Date</label>
+		<input type="date" name="date" value={ helpers.FormatDateInput(currentDate()) }
+			class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white focus:border-indigo-500 focus:outline-none"/>
+	</div>
+	<div>
+		<label class="text-xs text-slate-400">Description</label>
+		<input type="text" name="description" required placeholder="What's this for?"
+			class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"/>
+	</div>
+	<div>
+		<label class="text-xs text-slate-400">Note (optional)</label>
+		<input type="text" name="note" placeholder="Additional notes"
+			class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"/>
+	</div>
+	<button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 rounded-xl font-semibold transition">
+		Save
+	</button>
+}
+
+templ TransactionsPage(txns []model.TxnRow, wallets []model.WalletWithBalance, filterWallet string, filterMonth string, filterType string) {
+	@shared.AppShell("Transactions", "") {
+		<div class="p-4 space-y-4">
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-semibold">Transactions</h2>
+				<a href="/transactions/new" class="text-sm text-indigo-400 hover:text-indigo-300">+ Add</a>
+			</div>
+			<!-- Filters -->
+			<form method="GET" action="/transactions" class="flex gap-2 flex-wrap">
+				<select name="walletId" class="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white"
+					onchange="this.form.submit()">
+					<option value="">All Wallets</option>
+					for _, w := range wallets {
+						<option value={ strconv.FormatInt(w.ID, 10) }
+							selected?={ filterWallet == strconv.FormatInt(w.ID, 10) }>
+							{ w.Icon } { w.Name }
+						</option>
+					}
+				</select>
+				<input type="month" name="month" value={ filterMonth }
+					class="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white"
+					onchange="this.form.submit()"/>
+				<select name="type" class="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white"
+					onchange="this.form.submit()">
+					<option value="">All Types</option>
+					<option value="income" selected?={ filterType == "income" }>Income</option>
+					<option value="expense" selected?={ filterType == "expense" }>Expense</option>
+					<option value="transfer" selected?={ filterType == "transfer" }>Transfer</option>
+				</select>
+			</form>
+			<!-- List -->
+			<div class="space-y-1">
+				if len(txns) == 0 {
+					<p class="text-slate-500 text-sm text-center py-8">No transactions found</p>
+				}
+				for _, t := range txns {
+					<a href={ templ.SafeURL(fmt.Sprintf("/transactions/%d", t.ID)) }
+						class="flex items-center justify-between bg-slate-800 rounded-lg px-3 py-2 hover:bg-slate-750">
+						<div class="flex items-center gap-2 min-w-0">
+							<span class="text-lg shrink-0">
+								if t.CategoryIcon != "" {
+									{ t.CategoryIcon }
+								} else {
+									↔️
+								}
+							</span>
+							<div class="min-w-0">
+								<p class="text-sm truncate">{ t.Description }</p>
+								<p class="text-xs text-slate-400">{ t.WalletName } · { helpers.FormatDate(t.Date) }</p>
+							</div>
+						</div>
+						if t.IsDebit {
+							<span class="text-sm font-semibold shrink-0 ml-2 text-red-400">-{ helpers.FormatRpShort(t.Amount) }</span>
+						} else {
+							<span class="text-sm font-semibold shrink-0 ml-2 text-green-400">+{ helpers.FormatRpShort(t.Amount) }</span>
+						}
+					</a>
+				}
+			</div>
+		</div>
+	}
+}

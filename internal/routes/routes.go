@@ -13,6 +13,7 @@ func Setup(
 	mux *http.ServeMux,
 	staticFS fs.FS,
 	authSvc *service.AuthService,
+	pageH *handler.PageHandler,
 	authH *handler.AuthHandler,
 	dashH *handler.DashboardHandler,
 	walletH *handler.WalletHandler,
@@ -21,12 +22,11 @@ func Setup(
 	assetH *handler.AssetHandler,
 	summaryH *handler.SummaryHandler,
 ) {
-	pageH := handler.NewPageHandler(staticFS)
 	authMW := middleware.Auth(authSvc)
 	apiMW := middleware.AuthAPI(authSvc)
 
 	// Static files
-	mux.Handle("GET /static/", http.FileServerFS(staticFS))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(staticFS)))
 	mux.Handle("GET /manifest.json", serveFile(staticFS, "manifest.json"))
 	mux.Handle("GET /sw.js", serveFile(staticFS, "sw.js"))
 
@@ -63,16 +63,17 @@ func Setup(
 	mux.Handle("DELETE /api/assets/{id}", apiMW(http.HandlerFunc(assetH.Delete)))
 	mux.Handle("GET /api/net-worth", apiMW(http.HandlerFunc(assetH.GetNetWorth)))
 
-	// Page routes (auth required, serve SPA shell)
-	mux.Handle("GET /login", http.HandlerFunc(pageH.ServeSPA))
-	mux.Handle("GET /setup", http.HandlerFunc(pageH.ServeSPA))
-	mux.Handle("GET /", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /transactions", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /summary", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /wallets", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /categories", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /assets", authMW(http.HandlerFunc(pageH.ServeSPA)))
-	mux.Handle("GET /settings", authMW(http.HandlerFunc(pageH.ServeSPA)))
+	// Page routes — templ SSR
+	mux.HandleFunc("GET /login", pageH.LoginPage)
+	mux.HandleFunc("GET /setup", pageH.SetupPage)
+	mux.Handle("GET /{$}", authMW(http.HandlerFunc(pageH.DashboardPage)))
+	mux.Handle("GET /transactions/new", authMW(http.HandlerFunc(pageH.TxnNewPage)))
+	mux.Handle("GET /transactions", authMW(http.HandlerFunc(pageH.TransactionsPage)))
+	mux.Handle("GET /summary", authMW(http.HandlerFunc(pageH.SummaryPage)))
+	mux.Handle("GET /wallets", authMW(http.HandlerFunc(pageH.WalletsPage)))
+	mux.Handle("GET /categories", authMW(http.HandlerFunc(pageH.CategoriesPage)))
+	mux.Handle("GET /assets", authMW(http.HandlerFunc(pageH.AssetsPage)))
+	mux.Handle("GET /settings", authMW(http.HandlerFunc(pageH.SettingsPage)))
 }
 
 func serveFile(fsys fs.FS, name string) http.Handler {

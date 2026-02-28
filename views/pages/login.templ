@@ -1,0 +1,35 @@
+package pages
+
+import "github.com/AlfandiMario/koun/views/shared"
+
+templ LoginPage(hasError bool) {
+	@shared.Layout("Login") {
+		<div class="flex items-center justify-center min-h-screen p-4">
+			<div class="w-full max-w-sm space-y-6">
+				<h1 class="text-3xl font-bold text-center text-indigo-400">Koun</h1>
+				<form class="space-y-4" x-data="{ error: '', loading: false }"
+					@submit.prevent="
+						loading = true; error = '';
+						const res = await fetch('/api/login', {
+							method: 'POST',
+							headers: {'Content-Type': 'application/json'},
+							body: JSON.stringify({ password: $refs.pw.value })
+						});
+						if (res.ok) { window.location.href = '/'; }
+						else { error = 'Invalid password'; loading = false; }
+					">
+					<input x-ref="pw" type="password" name="password" placeholder="Password" required autofocus
+						class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"/>
+					<p x-show="error" class="text-red-400 text-sm" x-text="error"></p>
+					if hasError {
+						<p class="text-red-400 text-sm">Invalid password</p>
+					}
+					<button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 rounded-xl font-semibold transition"
+						:disabled="loading">
+						Login
+					</button>
+				</form>
+			</div>
+		</div>
+	}
+}

@@ -1,0 +1,98 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+	"fmt"
+)
+
+type DashboardData struct {
+	TotalBalance   int64
+	Wallets        []model.WalletWithBalance
+	MonthlyIncome  int64
+	MonthlyExpense int64
+	MonthlyNet     int64
+	RecentTxns     []model.TxnRow
+}
+
+templ DashboardPage(data DashboardData) {
+	@shared.AppShell("Home", "home") {
+		<div class="p-4 space-y-4">
+			<!-- Total Balance -->
+			<div class="text-center">
+				<p class="text-sm text-slate-400">Total Balance</p>
+				<p class="text-2xl font-bold">{ helpers.FormatRp(data.TotalBalance) }</p>
+			</div>
+			<!-- Wallet Cards -->
+			<div class="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x">
+				for _, w := range data.Wallets {
+					@walletPill(w)
+				}
+			</div>
+			<!-- Monthly Summary -->
+			<div class="bg-slate-800 rounded-xl p-4 space-y-2">
+				<div class="flex justify-between">
+					<span class="text-green-400">↑ Income</span>
+					<span class="font-semibold text-green-400">{ helpers.FormatRp(data.MonthlyIncome) }</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-red-400">↓ Expense</span>
+					<span class="font-semibold text-red-400">{ helpers.FormatRp(data.MonthlyExpense) }</span>
+				</div>
+				<div class="flex justify-between border-t border-slate-700 pt-2">
+					<span class="text-slate-300">Net</span>
+					if data.MonthlyNet >= 0 {
+						<span class="font-semibold text-green-400">{ helpers.FormatRp(data.MonthlyNet) }</span>
+					} else {
+						<span class="font-semibold text-red-400">{ helpers.FormatRp(data.MonthlyNet) }</span>
+					}
+				</div>
+			</div>
+			<!-- Recent Transactions -->
+			<div>
+				<h2 class="text-sm font-semibold text-slate-400 mb-2">Recent</h2>
+				<div class="space-y-1">
+					if len(data.RecentTxns) == 0 {
+						<p class="text-slate-500 text-sm text-center py-4">No transactions yet</p>
+					}
+					for _, t := range data.RecentTxns {
+						@txnRow(t)
+					}
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ walletPill(w model.WalletWithBalance) {
+	<div class="snap-start shrink-0 w-28 rounded-xl p-3 text-center"
+		style={ fmt.Sprintf("background:%s22; border: 1px solid %s44", w.Color, w.Color) }>
+		<p class="text-lg">{ w.Icon }</p>
+		<p class="text-xs text-slate-300 truncate">{ w.Name }</p>
+		<p class="text-sm font-semibold mt-1">{ helpers.FormatRpShort(w.Balance) }</p>
+	</div>
+}
+
+templ txnRow(t model.TxnRow) {
+	<div class="flex items-center justify-between bg-slate-800 rounded-lg px-3 py-2">
+		<div class="flex items-center gap-2 min-w-0">
+			<span class="text-lg shrink-0">
+				if t.CategoryIcon != "" {
+					{ t.CategoryIcon }
+				} else {
+					↔️
+				}
+			</span>
+			<div class="min-w-0">
+				<p class="text-sm truncate">{ t.Description }</p>
+				<p class="text-xs text-slate-400">{ t.WalletName } · { helpers.FormatDate(t.Date) }</p>
+			</div>
+		</div>
+		if t.IsDebit {
+			<span class="text-sm font-semibold shrink-0 ml-2 text-red-400">-{ helpers.FormatRpShort(t.Amount) }</span>
+		} else {
+			<span class="text-sm font-semibold shrink-0 ml-2 text-green-400">+{ helpers.FormatRpShort(t.Amount) }</span>
+		}
+	</div>
+}

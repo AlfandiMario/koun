@@ -1,0 +1,74 @@
+package shared
+
+templ Layout(title string) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+		<meta name="theme-color" content="#6366f1"/>
+		<meta name="apple-mobile-web-app-capable" content="yes"/>
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+		<title>{ title } — Koun</title>
+		<link rel="manifest" href="/manifest.json"/>
+		<link rel="stylesheet" href="/static/css/app.css"/>
+		<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+	</head>
+	<body class="bg-slate-900 text-white min-h-screen">
+		{ children... }
+		<script>
+			if ('serviceWorker' in navigator) {
+				navigator.serviceWorker.register('/sw.js');
+			}
+		</script>
+	</body>
+	</html>
+}
+
+templ AppShell(title string, activePage string) {
+	@Layout(title) {
+		<div class="flex flex-col min-h-screen pb-16">
+			<!-- Top Bar -->
+			<header class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+				<h1 class="text-lg font-bold text-indigo-400">Koun</h1>
+				<span class="text-sm text-slate-400" id="current-month"></span>
+			</header>
+			<!-- Page Content -->
+			<main class="flex-1 overflow-y-auto">
+				{ children... }
+			</main>
+			<!-- Bottom Navigation -->
+			@BottomNav(activePage)
+		</div>
+		<script>
+			document.getElementById('current-month')?.replaceChildren(
+				document.createTextNode(new Date().toLocaleDateString('en-US', {month:'short', year:'numeric'}))
+			);
+		</script>
+	}
+}
+
+templ BottomNav(active string) {
+	<nav class="fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-800 flex justify-around py-2 z-20 safe-area-bottom">
+		@navItem("/", "🏠", "Home", active == "home")
+		@navItem("/summary", "📊", "Summary", active == "summary")
+		@navItem("/transactions/new", "", "Add", active == "add")
+		@navItem("/wallets", "💳", "Wallets", active == "wallets")
+		@navItem("/assets", "💰", "Assets", active == "assets")
+	</nav>
+}
+
+templ navItem(href string, icon string, label string, isActive bool) {
+	if label == "Add" {
+		<a href={ templ.SafeURL(href) } class="flex flex-col items-center gap-0.5 px-3 py-1">
+			<span class="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-xl -mt-4 shadow-lg">+</span>
+			<span class="text-[10px] text-slate-500">Add</span>
+		</a>
+	} else {
+		<a href={ templ.SafeURL(href) }
+			class={ "flex flex-col items-center gap-0.5 px-3 py-1", templ.KV("text-indigo-400", isActive), templ.KV("text-slate-500", !isActive) }>
+			<span class="text-lg">{ icon }</span>
+			<span class="text-[10px]">{ label }</span>
+		</a>
+	}
+}

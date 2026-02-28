@@ -1,0 +1,42 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+)
+
+templ CategoriesPage(categories []model.Category) {
+	@shared.AppShell("Categories", "") {
+		<div class="p-4 space-y-4" x-data="{ tab: 'expense' }">
+			<h2 class="text-lg font-semibold">Categories</h2>
+			<!-- Tabs -->
+			<div class="flex bg-slate-800 rounded-xl p-1 gap-1">
+				<button @click="tab = 'expense'" class="flex-1 py-2 rounded-lg text-sm font-semibold transition"
+					:class="tab === 'expense' ? 'bg-red-600 text-white' : 'text-slate-400'">Expense</button>
+				<button @click="tab = 'income'" class="flex-1 py-2 rounded-lg text-sm font-semibold transition"
+					:class="tab === 'income' ? 'bg-green-600 text-white' : 'text-slate-400'">Income</button>
+			</div>
+			<!-- List -->
+			for _, c := range categories {
+				if c.Type == "expense" {
+					<div x-show="tab === 'expense'" class="flex items-center justify-between bg-slate-800 rounded-xl px-4 py-3">
+						<div class="flex items-center gap-3">
+							<span class="text-2xl">{ c.Icon }</span>
+							<span class="font-semibold">{ c.Name }</span>
+						</div>
+						<span class="text-xs text-slate-400">{ helpers.FormatRp(int64(c.Order)) }</span>
+					</div>
+				}
+				if c.Type == "income" {
+					<div x-show="tab === 'income'" class="flex items-center justify-between bg-slate-800 rounded-xl px-4 py-3">
+						<div class="flex items-center gap-3">
+							<span class="text-2xl">{ c.Icon }</span>
+							<span class="font-semibold">{ c.Name }</span>
+						</div>
+					</div>
+				}
+			}
+		</div>
+	}
+}

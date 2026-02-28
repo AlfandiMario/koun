@@ -18,15 +18,6 @@ func NewAuthHandler(svc *service.AuthService, logger *zap.Logger) *AuthHandler {
 	return &AuthHandler{svc: svc, logger: logger}
 }
 
-func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
-	// Check if needs setup first
-	if h.svc.NeedsSetup(r.Context()) {
-		http.Redirect(w, r, "/setup", http.StatusSeeOther)
-		return
-	}
-	http.ServeFile(w, r, "")
-}
-
 type loginRequest struct {
 	Password string `json:"password"`
 }

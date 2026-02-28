@@ -1,0 +1,44 @@
+package pages
+
+import "github.com/AlfandiMario/koun/views/shared"
+
+templ SettingsPage() {
+	@shared.AppShell("Settings", "") {
+		<div class="p-4 space-y-4">
+			<h2 class="text-lg font-semibold">Settings</h2>
+			<!-- Change Password -->
+			<div class="bg-slate-800 rounded-xl p-4 space-y-3" x-data="{ msg: '' }">
+				<h3 class="text-sm font-semibold text-slate-400">Change Password</h3>
+				<form @submit.prevent="
+					const res = await fetch('/api/setup', {
+						method: 'POST',
+						headers: {'Content-Type': 'application/json'},
+						body: JSON.stringify({ password: $refs.newpw.value })
+					});
+					if (res.ok) { msg = 'Password updated'; $refs.newpw.value = ''; }
+					else { msg = 'Error updating password'; }
+				" class="space-y-3">
+					<input x-ref="newpw" type="password" placeholder="New password" required
+						class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"/>
+					<button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-sm font-semibold transition">
+						Update Password
+					</button>
+				</form>
+				<p x-show="msg" class="text-sm text-indigo-400" x-text="msg"></p>
+			</div>
+			<!-- Logout -->
+			<button class="w-full py-3 bg-red-600/20 text-red-400 hover:bg-red-600/30 rounded-xl font-semibold transition"
+				@click="
+					await fetch('/api/logout', { method: 'POST' });
+					window.location.href = '/login';
+				">
+				Logout
+			</button>
+			<!-- App Info -->
+			<div class="text-center text-xs text-slate-500 pt-4">
+				<p>Koun — Personal Money Tracker</p>
+				<p>Built with Go + templ + Alpine.js + Tailwind</p>
+			</div>
+		</div>
+	}
+}

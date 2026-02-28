@@ -1,0 +1,51 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+)
+
+type NetWorthData struct {
+	TotalCash   int64
+	TotalAssets int64
+	GrandTotal  int64
+	Assets      []model.Asset
+}
+
+templ AssetsPage(data NetWorthData) {
+	@shared.AppShell("Assets", "assets") {
+		<div class="p-4 space-y-4">
+			<h2 class="text-lg font-semibold">Net Worth</h2>
+			<!-- Totals -->
+			<div class="bg-slate-800 rounded-xl p-4 space-y-2">
+				<div class="flex justify-between">
+					<span class="text-slate-400">Cash (Wallets)</span>
+					<span class="font-semibold">{ helpers.FormatRp(data.TotalCash) }</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-slate-400">Assets</span>
+					<span class="font-semibold">{ helpers.FormatRp(data.TotalAssets) }</span>
+				</div>
+				<div class="flex justify-between border-t border-slate-700 pt-2">
+					<span class="font-semibold">Grand Total</span>
+					<span class="font-bold text-indigo-400 text-lg">{ helpers.FormatRp(data.GrandTotal) }</span>
+				</div>
+			</div>
+			<!-- Asset List -->
+			<h3 class="text-sm font-semibold text-slate-400">Assets</h3>
+			for _, a := range data.Assets {
+				<div class="flex items-center justify-between bg-slate-800 rounded-xl px-4 py-3">
+					<div class="flex items-center gap-3">
+						<span class="text-2xl">{ a.Icon }</span>
+						<span class="font-semibold">{ a.Name }</span>
+					</div>
+					<span class="font-semibold">{ helpers.FormatRp(a.Value) }</span>
+				</div>
+			}
+			if len(data.Assets) == 0 {
+				<p class="text-slate-500 text-sm text-center py-8">No assets</p>
+			}
+		</div>
+	}
+}

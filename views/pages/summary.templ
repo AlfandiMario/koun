@@ -1,0 +1,80 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+	"fmt"
+)
+
+type SummaryData struct {
+	Month        string
+	TotalIncome  int64
+	TotalExpense int64
+	Net          int64
+	ByCategory   []model.CategorySummary
+}
+
+templ SummaryPage(data SummaryData) {
+	@shared.AppShell("Summary", "summary") {
+		<div class="p-4 space-y-4">
+			<!-- Month Navigation -->
+			<div class="flex items-center justify-between">
+				<a href={ templ.SafeURL(fmt.Sprintf("/summary?month=%s", prevMonth(data.Month))) }
+					class="p-2 text-slate-400 hover:text-white">←</a>
+				<span class="font-semibold">{ helpers.FormatMonth(data.Month) }</span>
+				<a href={ templ.SafeURL(fmt.Sprintf("/summary?month=%s", nextMonth(data.Month))) }
+					class="p-2 text-slate-400 hover:text-white">→</a>
+			</div>
+			<!-- Totals -->
+			<div class="bg-slate-800 rounded-xl p-4 space-y-2">
+				<div class="flex justify-between">
+					<span class="text-green-400">Income</span>
+					<span class="font-semibold text-green-400">{ helpers.FormatRp(data.TotalIncome) }</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-red-400">Expense</span>
+					<span class="font-semibold text-red-400">{ helpers.FormatRp(data.TotalExpense) }</span>
+				</div>
+				<div class="flex justify-between border-t border-slate-700 pt-2">
+					<span>Net</span>
+					if data.Net >= 0 {
+						<span class="font-semibold text-green-400">{ helpers.FormatRp(data.Net) }</span>
+					} else {
+						<span class="font-semibold text-red-400">{ helpers.FormatRp(data.Net) }</span>
+					}
+				</div>
+			</div>
+			<!-- Expense Breakdown -->
+			<div>
+				<h3 class="text-sm font-semibold text-slate-400 mb-2">Expenses</h3>
+				for _, c := range data.ByCategory {
+					if c.Type == "expense" {
+						<div class="flex items-center justify-between py-1.5">
+							<span class="flex items-center gap-2 text-sm">
+								<span>{ c.CategoryIcon }</span>
+								<span>{ c.CategoryName }</span>
+							</span>
+							<span class="text-sm text-red-400">{ helpers.FormatRp(c.Total) }</span>
+						</div>
+					}
+				}
+			</div>
+			<!-- Income Breakdown -->
+			<div>
+				<h3 class="text-sm font-semibold text-slate-400 mb-2">Income</h3>
+				for _, c := range data.ByCategory {
+					if c.Type == "income" {
+						<div class="flex items-center justify-between py-1.5">
+							<span class="flex items-center gap-2 text-sm">
+								<span>{ c.CategoryIcon }</span>
+								<span>{ c.CategoryName }</span>
+							</span>
+							<span class="text-sm text-green-400">{ helpers.FormatRp(c.Total) }</span>
+						</div>
+					}
+				}
+			</div>
+		</div>
+	}
+}

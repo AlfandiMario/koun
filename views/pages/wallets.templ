@@ -1,0 +1,38 @@
+package pages
+
+import (
+	"github.com/AlfandiMario/koun/views/shared"
+	"github.com/AlfandiMario/koun/views/helpers"
+	"github.com/AlfandiMario/koun/internal/repository/model"
+	"fmt"
+)
+
+templ WalletsPage(wallets []model.WalletWithBalance) {
+	@shared.AppShell("Wallets", "wallets") {
+		<div class="p-4 space-y-4">
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-semibold">Wallets</h2>
+			</div>
+			for _, w := range wallets {
+				<div class="flex items-center justify-between bg-slate-800 rounded-xl px-4 py-3">
+					<div class="flex items-center gap-3">
+						<span class="text-2xl">{ w.Icon }</span>
+						<div>
+							<p class="font-semibold">{ w.Name }</p>
+							<p class="text-xs text-slate-400">
+								Initial: { helpers.FormatRp(w.InitialBalance) }
+							</p>
+						</div>
+					</div>
+					<div class="text-right">
+						<p class="font-semibold">{ helpers.FormatRp(w.Balance) }</p>
+						<p class="text-xs text-slate-400" style={ fmt.Sprintf("color:%s", w.Color) }>●</p>
+					</div>
+				</div>
+			}
+			if len(wallets) == 0 {
+				<p class="text-slate-500 text-sm text-center py-8">No wallets</p>
+			}
+		</div>
+	}
+}
