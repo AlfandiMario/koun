@@ -1,0 +1,2 @@
+-- Trigger functions for auto-updating *UpdatedAt columns
+-- Each table gets its own function referencing the specific column name.

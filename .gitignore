@@ -1,0 +1,4 @@
+bin/
+tmp/
+node_modules/
+cmd/server/static/css/app.css.env
